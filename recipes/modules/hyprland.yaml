@@ -63,3 +63,9 @@ modules:
         - wlroots
         - xcur2png
         - xdg-desktop-portal-hyprland
+
+  # Fedora 45 replaced gnome-keyring with oo7, enable it
+  - type: systemd
+    user:
+      enabled:
+        - oo7-daemon.service
