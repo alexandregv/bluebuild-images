@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+
+# Notify logged-in users of the scrub result of each btrfs filesystem.
+# Run as root by btrfs-scrub.service when it ends, does nothing if there is no btrfs filesystem.
+set -uo pipefail
+export LC_ALL=C
+
+# Same mountpoints as the scrub itself
+[[ -f /etc/sysconfig/btrfsmaintenance ]] && . /etc/sysconfig/btrfsmaintenance
+. /usr/share/btrfsmaintenance/btrfsmaintenance-functions
+
+notify_users() {
+    local session uid
+    local -A notified
+
+    while read -r session _; do
+        [[ "$(loginctl show-session "$session" --property=Class --value)" == user ]] || continue
+        uid=$(loginctl show-session "$session" --property=User --value)
+        [[ -n "$uid" && -z "${notified[$uid]:-}" && -S "/run/user/$uid/bus" ]] || continue
+        notified[$uid]=1
+
+        timeout 10 setpriv --reuid="$uid" --regid="$(id -g "$uid")" --init-groups \
+            env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+            notify-send "$@" || echo "Could not notify user $uid" >&2
+    done < <(loginctl list-sessions --no-legend)
+}
+
+field() { sed -n "s/^$1: *//p" <<< "$result" | head -n 1; }
+
+# When this run of the service started, to not report the result of an older scrub
+service_start=$(systemctl show btrfs-scrub.service --property=ExecMainStartTimestamp --value)
+service_start=$(date --date="$service_start" +%s) || service_start=0
+
+IFS=: read -r -a mountpoints <<< "$(expand_auto_mountpoint "${BTRFS_SCRUB_MOUNTPOINTS:-}")"
+
+for target in "${mountpoints[@]}"; do
+    [[ -n "$target" ]] && is_btrfs "$target" || continue
+
+    result=$(btrfs scrub status "$target")
+    started=$(field 'Scrub \(started\|resumed\)')
+    started=$(date --date="${started:-@0}" +%s) || started=0
+    state=$(field Status)
+    errors=$(field 'Error summary')
+    hint="Run: sudo btrfs scrub status '$target'"
+
+    if (( started < service_start )); then
+        notify_users -u critical "Btrfs scrub did not run on $target" "Run: journalctl -u btrfs-scrub.service"
+    elif [[ "$state" != finished ]]; then
+        notify_users -u critical "Btrfs scrub did not finish on $target" "Status: ${state:-unknown}. $hint"
+    elif [[ "$errors" != "no errors found" ]]; then
+        notify_users -u critical "Btrfs scrub found errors on $target" "${errors:-unknown}. $hint"
+    else
+        notify_users "Btrfs scrub finished on $target" "No errors found, took $(field Duration)"
+    fi
+done

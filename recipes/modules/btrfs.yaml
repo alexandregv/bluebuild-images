@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+
+# Monthly btrfs scrub with a desktop notification when it ends, and a daily check that notifies
+# if btrfs has recorded errors.
+# The filesystem is chosen at install time, so nothing here assumes btrfs or a given path:
+# all mounted btrfs filesystems are detected at runtime, and it is a no-op if there are none.
+modules:
+  - type: dnf
+    install:
+      packages:
+        - btrfsmaintenance
+        - libnotify # notify-send, used by btrfs-check and btrfs-scrub-notify
+
+  # The default is "/", which is a composefs overlay on atomic and would be silently skipped
+  - type: script
+    snippets:
+      - sed -i -E 's#^(BTRFS_(BALANCE|SCRUB|TRIM)_MOUNTPOINTS)=.*#\1="auto"#' /etc/sysconfig/btrfsmaintenance
+      - test "$(grep -cE '^BTRFS_(BALANCE|SCRUB|TRIM)_MOUNTPOINTS="auto"$' /etc/sysconfig/btrfsmaintenance)" -eq 3
+
+  - type: systemd
+    system:
+      enabled:
+        - btrfs-scrub.timer
+    user:
+      enabled:
+        - btrfs-check.timer

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# Send a desktop notification for each mounted btrfs filesystem with recorded errors.
+# Does nothing if there is no btrfs filesystem.
+set -uo pipefail
+
+declare -A checked
+status=0
+
+while read -r device target; do
+    [[ -n "$device" && -z "${checked[$device]:-}" ]] || continue
+
+    btrfs device stats --check "$target"
+    rc=$?
+
+    # Bit 64 means that an error counter is not zero, anything else that the check itself failed
+    # (e.g. mountpoint not accessible to this user): try the next mountpoint of this filesystem
+    if (( rc != 0 && (rc & 64) == 0 )); then
+        echo "Could not check $target ($device)" >&2
+        continue
+    fi
+
+    checked[$device]=1
+    if (( rc & 64 )); then
+        notify-send -u critical "Btrfs errors on $target" \
+            "Run: sudo btrfs scrub status '$target'" || status=1
+    fi
+done < <(findmnt --types btrfs --list --nofsroot --noheadings --output SOURCE,TARGET)
+
+exit "$status"

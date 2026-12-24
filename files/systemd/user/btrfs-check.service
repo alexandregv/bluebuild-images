@@ -1,0 +1,7 @@
+[Unit]
+Description=Notify if btrfs has recorded errors
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/btrfs-check
