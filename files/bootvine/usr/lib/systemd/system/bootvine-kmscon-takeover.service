@@ -1,10 +1,11 @@
-# The bootvine started in the initramfs keeps running after the switch to the real root, on the
-# virtual terminal and in SELinux's kernel_t, which can't talk to systemd. Replace it.
+# The bootvine started in the initramfs keeps running after the switch to the real root,
+# in SELinux's kernel_t, which can't talk to systemd. Replace it.
 # Same as the unit of upstream's NixOS module.
 [Unit]
 Description=Restart bootvine inside kmscon
 DefaultDependencies=no
-After=systemd-modules-load.service
+# Only once bootvine.service can start again right away, to keep the switch short
+After=systemd-modules-load.service systemd-udevd.service systemd-udev-trigger.service
 Before=display-manager.service
 
 [Service]

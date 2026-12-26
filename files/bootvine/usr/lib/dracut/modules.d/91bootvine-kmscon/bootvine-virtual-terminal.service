@@ -1,0 +1,20 @@
+[Unit]
+Description=Live dependency tree of boot jobs until kmscon starts
+DefaultDependencies=no
+Before=shutdown.target emergency.service rescue.service dracut-emergency.service
+Conflicts=shutdown.target emergency.service rescue.service dracut-emergency.service
+
+[Service]
+ExecCondition=/usr/bin/bootvine boot-in-progress
+ExecStartPre=/usr/bin/bootvine save-console-state
+ExecStart=/usr/bin/bootvine
+ExecStopPost=/usr/bin/bootvine restore-console-state --status-output unless-clean-exit
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty12
+TTYReset=no
+TTYVTDisallocate=no
+
+[Install]
+WantedBy=sysinit.target
