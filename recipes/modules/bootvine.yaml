@@ -3,6 +3,10 @@
 
 modules:
   - type: dnf
+    install:
+      packages:
+        - kmscon
+        - kmscon-freetype
     remove:
       packages:
         - plymouth
@@ -13,6 +17,16 @@ modules:
     src: /out/
     dest: /
 
+  - type: files
+    files:
+      - source: bootvine
+        destination: /
+
+  - type: fonts
+    fonts:
+      nerd-fonts:
+        - JetBrainsMono
+
   - type: script
     snippets:
       - echo 'add_dracutmodules+=" drm "' > /etc/dracut.conf.d/drm.conf
@@ -22,5 +36,6 @@ modules:
       enabled:
         - bootvine.service
         - bootvine-shutdown.service
+        - bootvine-kmscon-takeover.service
 
   - type: initramfs
