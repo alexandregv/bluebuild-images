@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+
+modules:
+  - type: dnf
+    remove:
+      packages:
+        - plymouth
+        - plymouth-core-libs
+
+  - type: copy
+    from: bootvine
+    src: /out/
+    dest: /
+
+  - type: script
+    snippets:
+      - echo 'add_dracutmodules+=" drm "' > /etc/dracut.conf.d/drm.conf
+
+  - type: systemd
+    system:
+      enabled:
+        - bootvine.service
+        - bootvine-shutdown.service
+
+  - type: initramfs

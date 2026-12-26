@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/stage-v1.json
+
+name: bootvine
+from: docker.io/library/rust:1-trixie
+modules:
+  - type: script
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    snippets:
+      - git clone --depth 1 --branch v0.5.0 https://codeberg.org/wvhulle/bootvine /tmp/bootvine
+      - test "$(git -C /tmp/bootvine rev-parse HEAD)" = 52114838d4bcb7ebebf96045780ce5d78694736d
+      - cargo build --release --locked --manifest-path /tmp/bootvine/Cargo.toml -p bootvine
+      - /tmp/bootvine/target/release/bootvine install --destdir /out --no-enable --initrd dracut
