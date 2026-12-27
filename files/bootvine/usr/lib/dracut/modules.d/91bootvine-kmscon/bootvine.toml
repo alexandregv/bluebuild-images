@@ -1,0 +1,3 @@
+# Exit right away when bootvine is restarted in stage 2
+[timing]
+keep-final-frame-for = "0s"

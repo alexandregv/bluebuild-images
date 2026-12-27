@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 # Run bootvine inside kmscon in the initramfs, which upstream only supports on NixOS.
-# Same units as upstream's nix/nixos-module/phases/initrd.nix.
+# Based on upstream's nix/nixos-module/phases/initrd.nix.
 
 check() {
     require_binaries bootvine kmscon || return 1
@@ -9,7 +9,7 @@ check() {
 }
 
 depends() {
-    echo bootvine drm systemd-modules-load
+    echo bootvine drm
 }
 
 install() {
@@ -27,9 +27,5 @@ install() {
 
     inst_simple "$moddir/fonts.conf" /etc/fonts/fonts.conf
     inst_simple "$moddir/kmscon.conf" "$systemdsystemunitdir/bootvine.service.d/10-kmscon.conf"
-    inst_simple "$moddir/bootvine-virtual-terminal.service" "$systemdsystemunitdir/bootvine-virtual-terminal.service"
-    $SYSTEMCTL -q --root "$initdir" enable bootvine-virtual-terminal.service
-
-    # Load the GPU driver before kmscon starts, or the screen goes black when it loads
-    inst_simple "$moddir/gpu.conf" /usr/lib/modules-load.d/bootvine-gpu.conf
+    inst_simple "$moddir/bootvine.toml" /etc/bootvine.toml
 }
