@@ -7,6 +7,9 @@ description: Atomic image with Cosmic DE, Nix package manager and common utiliti
 base-image: ghcr.io/ublue-os/silverblue-main
 image-version: 45
 
+stages:
+  - from-file: stages/bootvine.yaml
+
 modules:
   - from-file: modules/system-files.yaml
 
@@ -19,5 +22,7 @@ modules:
   - from-file: modules/cosmic.yaml
 
   - from-file: modules/default-flatpaks.yaml
+
+  - from-file: modules/bootvine.yaml
 
   - from-file: modules/signing.yaml
