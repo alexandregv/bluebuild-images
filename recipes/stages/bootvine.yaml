@@ -9,7 +9,7 @@ modules:
       RUSTUP_TOOLCHAIN: stable
     snippets:
       - git init -q /tmp/bootvine
-      - git -C /tmp/bootvine fetch --depth 1 https://codeberg.org/wvhulle/bootvine 2ef10ae71bc60b66b156c190f5c03f283ef7b07d
+      - git -C /tmp/bootvine fetch --depth 1 https://codeberg.org/wvhulle/bootvine 7cf786b3807847cae0494f33c752717a0459644e # v0.6.0
       - git -C /tmp/bootvine checkout -q FETCH_HEAD
       - cargo build --release --locked --manifest-path /tmp/bootvine/Cargo.toml -p bootvine
       - /tmp/bootvine/target/release/bootvine install --destdir /out --no-enable --initrd dracut
